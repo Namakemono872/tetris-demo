@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>🎮 カラフルブロック</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Fredoka+One&family=Nunito:wght@400;700;800&display=swap');
+
+- { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+background: #0f0c29;
+background: linear-gradient(135deg, #0f0c29, #302b63, #24243e);
+min-height: 100vh;
+display: flex;
+flex-direction: column;
+align-items: center;
+justify-content: center;
+font-family: ‘Nunito’, sans-serif;
+overflow: hidden;
+user-select: none;
+-webkit-user-select: none;
+}
+
+h1 {
+font-family: ‘Fredoka One’, cursive;
+font-size: 2rem;
+color: #fff;
+text-shadow: 0 0 20px rgba(255,200,0,0.8), 0 2px 0 #c8a000;
+margin-bottom: 12px;
+letter-spacing: 2px;
+}
+
+.game-wrapper {
+display: flex;
+flex-direction: column;
+align-items: center;
+gap: 10px;
+}
+
+.top-bar {
+display: flex;
+gap: 16px;
+width: 100%;
+justify-content: space-between;
+padding: 0 4px;
+}
+
+.score-box {
+background: rgba(255,255,255,0.1);
+border: 2px solid rgba(255,255,255,0.2);
+border-radius: 14px;
+padding: 8px 16px;
+text-align: center;
+backdrop-filter: blur(10px);
+flex: 1;
+}
+
+.score-label {
+font-size: 0.65rem;
+color: rgba(255,255,255,0.6);
+text-transform: uppercase;
+letter-spacing: 1px;
+font-weight: 700;
+}
+
+.score-value {
+font-family: ‘Fredoka One’, cursive;
+font-size: 1.4rem;
+color: #fff;
+line-height: 1.1;
+}
+
+.main-area {
+display: flex;
+gap: 10px;
+align-items: flex-start;
+}
+
+canvas {
+border-radius: 12px;
+border: 3px solid rgba(255,255,255,0.15);
+box-shadow: 0 0 40px rgba(100,100,255,0.3), inset 0 0 30px rgba(0,0,0,0.5);
+display: block;
+}
+
+.side-panel {
+display: flex;
+flex-direction: column;
+gap: 10px;
+align-items: center;
+}
+
+.next-box {
+background: rgba(255,255,255,0.08);
+border: 2px solid rgba(255,255,255,0.15);
+border-radius: 14px;
+padding: 10px;
+text-align: center;
+backdrop-filter: blur(10px);
+}
+
+.next-label {
+font-size: 0.6rem;
+color: rgba(255,255,255,0.6);
+text-transform: uppercase;
+letter-spacing: 1px;
+font-weight: 700;
+margin-bottom: 6px;
+}
+
+#nextCanvas {
+border-radius: 8px;
+background: rgba(0,0,0,0.3);
+}
+
+.controls {
+display: grid;
+grid-template-columns: repeat(3, 48px);
+grid-template-rows: repeat(2, 48px);
+gap: 6px;
+margin-top: 4px;
+}
+
+.btn {
+width: 48px;
+height: 48px;
+border-radius: 12px;
+border: none;
+font-size: 1.3rem;
+cursor: pointer;
+display: flex;
+align-items: center;
+justify-content: center;
+transition: transform 0.1s, opacity 0.1s;
+-webkit-tap-highlight-color: transparent;
+background: rgba(255,255,255,0.15);
+color: white;
+backdrop-filter: blur(5px);
+border: 1.5px solid rgba(255,255,255,0.2);
+}
+
+.btn:active { transform: scale(0.88); opacity: 0.7; }
+.btn-rotate { grid-column: 2; grid-row: 1; background: rgba(255,200,50,0.3); }
+.btn-left   { grid-column: 1; grid-row: 2; }
+.btn-down   { grid-column: 2; grid-row: 2; background: rgba(255,100,100,0.3); }
+.btn-right  { grid-column: 3; grid-row: 2; }
+
+.overlay {
+position: fixed;
+inset: 0;
+background: rgba(0,0,0,0.75);
+display: flex;
+flex-direction: column;
+align-items: center;
+justify-content: center;
+gap: 16px;
+z-index: 10;
+backdrop-filter: blur(6px);
+}
+
+.overlay h2 {
+font-family: ‘Fredoka One’, cursive;
+font-size: 2.5rem;
+color: #fff;
+text-shadow: 0 0 30px rgba(255,150,0,0.9);
+}
+
+.overlay p {
+color: rgba(255,255,255,0.7);
+font-size: 1rem;
+}
+
+.start-btn {
+background: linear-gradient(135deg, #f093fb, #f5576c);
+border: none;
+border-radius: 20px;
+padding: 14px 40px;
+font-family: ‘Fredoka One’, cursive;
+font-size: 1.4rem;
+color: white;
+cursor: pointer;
+box-shadow: 0 8px 25px rgba(240,93,251,0.5);
+transition: transform 0.15s, box-shadow 0.15s;
+-webkit-tap-highlight-color: transparent;
+}
+
+.start-btn:active {
+transform: scale(0.94);
+box-shadow: 0 4px 12px rgba(240,93,251,0.4);
+}
+
+.hint {
+font-size: 0.75rem;
+color: rgba(255,255,255,0.4);
+text-align: center;
+line-height: 1.6;
+}
+</style>
+
+</head>
+<body>
+
+<div class="game-wrapper">
+  <h1>🎮 カラフルブロック</h1>
+
+  <div class="top-bar">
+    <div class="score-box">
+      <div class="score-label">スコア</div>
+      <div class="score-value" id="score">0</div>
+    </div>
+    <div class="score-box">
+      <div class="score-label">レベル</div>
+      <div class="score-value" id="level">1</div>
+    </div>
+    <div class="score-box">
+      <div class="score-label">ライン</div>
+      <div class="score-value" id="lines">0</div>
+    </div>
+  </div>
+
+  <div class="main-area">
+    <canvas id="gameCanvas"></canvas>
+    <div class="side-panel">
+      <div class="next-box">
+        <div class="next-label">NEXT</div>
+        <canvas id="nextCanvas" width="80" height="80"></canvas>
+      </div>
+      <div class="controls">
+        <button class="btn btn-rotate" id="btnRotate">↻</button>
+        <button class="btn btn-left"   id="btnLeft">◀</button>
+        <button class="btn btn-down"   id="btnDown">▼</button>
+        <button class="btn btn-right"  id="btnRight">▶</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="overlay">
+  <h2>🎮 カラフルブロック</h2>
+  <p>ブロックを積んでラインを消そう！</p>
+  <button class="start-btn" id="startBtn">スタート！</button>
+  <div class="hint">
+    スワイプ: 左右移動・上でロteート・下で落下<br>
+    ボタン操作もOK
+  </div>
+</div>
+
+<script>
+const COLS = 10, ROWS = 20;
+const BLOCK = Math.min(Math.floor((window.innerWidth * 0.56) / COLS), 28);
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+canvas.width  = COLS * BLOCK;
+canvas.height = ROWS * BLOCK;
+
+const nextCanvas = document.getElementById('nextCanvas');
+const nctx = nextCanvas.getContext('2d');
+
+const COLORS = [
+  null,
+  '#FF6B6B','#FFA500','#FFD93D',
+  '#6BCB77','#4D96FF','#9B5DE5','#F15BB5'
+];
+
+const PIECES = [
+  null,
+  [[1,1,1,1]],                        // I
+  [[1,0],[1,0],[1,1]],                 // J
+  [[0,1],[0,1],[1,1]],                 // L
+  [[1,1],[1,1]],                       // O
+  [[0,1,1],[1,1,0]],                   // S
+  [[1,1,1],[0,1,0]],                   // T
+  [[1,1,0],[0,1,1]],                   // Z
+];
+
+let board, score, level, lines, piece, pieceX, pieceY, nextPiece, gameOver, timer, dropInterval;
+
+function init() {
+  board = Array.from({length:ROWS}, () => Array(COLS).fill(0));
+  score = level = 1; lines = 0;
+  gameOver = false;
+  updateUI();
+  nextPiece = randomPiece();
+  spawnPiece();
+  if (timer) clearInterval(timer);
+  dropInterval = 800;
+  timer = setInterval(tick, dropInterval);
+}
+
+function randomPiece() {
+  return Math.floor(Math.random() * 7) + 1;
+}
+
+function spawnPiece() {
+  piece = nextPiece;
+  nextPiece = randomPiece();
+  pieceX = Math.floor(COLS / 2) - Math.floor(PIECES[piece][0].length / 2);
+  pieceY = 0;
+  if (collides(PIECES[piece], pieceX, pieceY)) {
+    gameOver = true;
+    clearInterval(timer);
+    showOverlay(true);
+  }
+  drawNext();
+}
+
+function collides(shape, ox, oy) {
+  for (let r = 0; r < shape.length; r++)
+    for (let c = 0; c < shape[r].length; c++)
+      if (shape[r][c]) {
+        const nx = ox + c, ny = oy + r;
+        if (nx < 0 || nx >= COLS || ny >= ROWS) return true;
+        if (ny >= 0 && board[ny][nx]) return true;
+      }
+  return false;
+}
+
+function rotate(shape) {
+  return shape[0].map((_, i) => shape.map(row => row[i]).reverse());
+}
+
+function lock() {
+  const shape = PIECES[piece];
+  for (let r = 0; r < shape.length; r++)
+    for (let c = 0; c < shape[r].length; c++)
+      if (shape[r][c] && pieceY + r >= 0)
+        board[pieceY + r][pieceX + c] = piece;
+  clearLines();
+  spawnPiece();
+}
+
+function clearLines() {
+  let cleared = 0;
+  for (let r = ROWS - 1; r >= 0; r--) {
+    if (board[r].every(v => v)) {
+      board.splice(r, 1);
+      board.unshift(Array(COLS).fill(0));
+      cleared++; r++;
+    }
+  }
+  if (cleared) {
+    const pts = [0, 100, 300, 500, 800];
+    score += (pts[cleared] || 800) * level;
+    lines += cleared;
+    level = Math.floor(lines / 10) + 1;
+    dropInterval = Math.max(100, 800 - (level - 1) * 70);
+    clearInterval(timer);
+    timer = setInterval(tick, dropInterval);
+    updateUI();
+  }
+}
+
+function tick() {
+  if (!collides(PIECES[piece], pieceX, pieceY + 1)) {
+    pieceY++;
+  } else {
+    lock();
+  }
+  draw();
+}
+
+function updateUI() {
+  document.getElementById('score').textContent = score;
+  document.getElementById('level').textContent = level;
+  document.getElementById('lines').textContent = lines;
+}
+
+function drawBlock(context, x, y, colorIdx, size) {
+  const color = COLORS[colorIdx];
+  const s = size || BLOCK;
+  const r = Math.round(s * 0.18);
+
+  context.save();
+  context.beginPath();
+  context.roundRect(x * s + 1, y * s + 1, s - 2, s - 2, r);
+  context.fillStyle = color;
+  context.fill();
+
+  // shine
+  context.beginPath();
+  context.roundRect(x * s + 3, y * s + 3, s * 0.45, s * 0.28, r * 0.5);
+  context.fillStyle = 'rgba(255,255,255,0.45)';
+  context.fill();
+
+  // shadow edge
+  context.beginPath();
+  context.roundRect(x * s + 1, y * s + 1, s - 2, s - 2, r);
+  context.strokeStyle = 'rgba(0,0,0,0.25)';
+  context.lineWidth = 1.5;
+  context.stroke();
+  context.restore();
+}
+
+function draw() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  // grid
+  ctx.strokeStyle = 'rgba(255,255,255,0.04)';
+  ctx.lineWidth = 0.5;
+  for (let r = 0; r < ROWS; r++)
+    for (let c = 0; c < COLS; c++) {
+      ctx.strokeRect(c * BLOCK, r * BLOCK, BLOCK, BLOCK);
+    }
+
+  // board
+  for (let r = 0; r < ROWS; r++)
+    for (let c = 0; c < COLS; c++)
+      if (board[r][c]) drawBlock(ctx, c, r, board[r][c]);
+
+  // ghost
+  const shape = PIECES[piece];
+  let ghostY = pieceY;
+  while (!collides(shape, pieceX, ghostY + 1)) ghostY++;
+  if (ghostY !== pieceY) {
+    for (let r = 0; r < shape.length; r++)
+      for (let c = 0; c < shape[r].length; c++)
+        if (shape[r][c]) {
+          ctx.save();
+          ctx.globalAlpha = 0.2;
+          drawBlock(ctx, pieceX + c, ghostY + r, piece);
+          ctx.restore();
+        }
+  }
+
+  // current piece
+  for (let r = 0; r < shape.length; r++)
+    for (let c = 0; c < shape[r].length; c++)
+      if (shape[r][c]) drawBlock(ctx, pieceX + c, pieceY + r, piece);
+}
+
+function drawNext() {
+  nctx.clearRect(0, 0, 80, 80);
+  const shape = PIECES[nextPiece];
+  const bs = 16;
+  const ox = Math.floor((5 - shape[0].length) / 2);
+  const oy = Math.floor((5 - shape.length) / 2);
+  for (let r = 0; r < shape.length; r++)
+    for (let c = 0; c < shape[r].length; c++)
+      if (shape[r][c]) drawBlock(nctx, ox + c, oy + r, nextPiece, bs);
+}
+
+// --- Input ---
+document.getElementById('btnLeft').addEventListener('click',   () => move(-1));
+document.getElementById('btnRight').addEventListener('click',  () => move(1));
+document.getElementById('btnDown').addEventListener('click',   () => drop());
+document.getElementById('btnRotate').addEventListener('click', () => rot());
+
+function move(dir) {
+  if (!collides(PIECES[piece], pieceX + dir, pieceY)) { pieceX += dir; draw(); }
+}
+function drop() {
+  if (!collides(PIECES[piece], pieceX, pieceY + 1)) { pieceY++; draw(); }
+  else { lock(); draw(); }
+}
+function rot() {
+  const r = rotate(PIECES[piece]);
+  let kick = 0;
+  if (collides(r, pieceX, pieceY)) kick = collides(r, pieceX - 1, pieceY) ? 1 : -1;
+  if (!collides(r, pieceX + kick, pieceY)) {
+    PIECES[piece] = r; pieceX += kick; draw();
+  }
+}
+
+// Swipe
+let tx, ty;
+canvas.addEventListener('touchstart', e => {
+  tx = e.touches[0].clientX;
+  ty = e.touches[0].clientY;
+  e.preventDefault();
+}, {passive: false});
+
+canvas.addEventListener('touchend', e => {
+  const dx = e.changedTouches[0].clientX - tx;
+  const dy = e.changedTouches[0].clientY - ty;
+  const ax = Math.abs(dx), ay = Math.abs(dy);
+  if (ax < 8 && ay < 8) { rot(); return; }
+  if (ax > ay) { move(dx > 0 ? 1 : -1); }
+  else { dy > 0 ? drop() : rot(); }
+  e.preventDefault();
+}, {passive: false});
+
+// Keyboard (PC)
+document.addEventListener('keydown', e => {
+  if (gameOver) return;
+  if (e.key === 'ArrowLeft')  move(-1);
+  if (e.key === 'ArrowRight') move(1);
+  if (e.key === 'ArrowDown')  drop();
+  if (e.key === 'ArrowUp' || e.key === ' ') rot();
+});
+
+// Overlay
+function showOverlay(isGameOver) {
+  const ol = document.getElementById('overlay');
+  const h2 = ol.querySelector('h2');
+  const p  = ol.querySelector('p');
+  if (isGameOver) {
+    h2.textContent = '💀 ゲームオーバー';
+    p.textContent  = `スコア: ${score}`;
+  } else {
+    h2.textContent = '🎮 カラフルブロック';
+    p.textContent  = 'ブロックを積んでラインを消そう！';
+  }
+  ol.style.display = 'flex';
+}
+
+document.getElementById('startBtn').addEventListener('click', () => {
+  document.getElementById('overlay').style.display = 'none';
+  init();
+  draw();
+});
+</script>
+
+</body>
+</html>
